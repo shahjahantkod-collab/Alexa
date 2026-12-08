@@ -311,9 +311,9 @@ fun PhoneAndToolsScreen(
                 if (notifications.isEmpty()) {
                     Text(
                         text = if (telemetry.notificationAccessGranted) {
-                            "No recent notifications captured yet."
+                            "No recent notifications captured yet. Notifications are buffered locally in memory only while ALEXA runs."
                         } else {
-                            "Enable Notification Access to let Alexa read incoming alerts aloud."
+                            "Disclosure: Notification Access is optional and used strictly on-device when you ask ALEXA to read incoming alerts aloud. Notification contents are never synced to the cloud unless you ask a follow-up prompt."
                         },
                         style = MaterialTheme.typography.bodyMedium,
                         color = holo.textMuted

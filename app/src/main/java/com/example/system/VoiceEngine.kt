@@ -146,11 +146,13 @@ class VoiceEngine(
             }
         }
         if (picked != null) {
-            engine.voice = picked
+            runCatching { engine.voice = picked }
         }
 
-        engine.setPitch(if (gender == VoiceGender.FEMALE) 1.07f else 0.85f)
-        engine.setSpeechRate(0.98f)
+        runCatching {
+            engine.setPitch(if (gender == VoiceGender.FEMALE) 1.07f else 0.85f)
+            engine.setSpeechRate(0.98f)
+        }
     }
 
     fun speak(
@@ -286,13 +288,22 @@ class VoiceEngine(
                 override fun onEvent(eventType: Int, params: Bundle?) {}
             })
 
-            val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-                putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                putExtra(RecognizerIntent.EXTRA_LANGUAGE, activeLanguage.localeTag)
-                putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
-                putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+            try {
+                val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                    putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                    putExtra(RecognizerIntent.EXTRA_LANGUAGE, activeLanguage.localeTag)
+                    putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+                    putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+                }
+                recognizer.startListening(intent)
+            } catch (e: Exception) {
+                Log.w(TAG, "Failed to start speech recognizer", e)
+                _isListening.value = false
+                destroyRecognizer()
+                if (!fromWakeWord) {
+                    onSpeechError(e.localizedMessage ?: "Voice input could not start on this device.")
+                }
             }
-            recognizer.startListening(intent)
         }
     }
 

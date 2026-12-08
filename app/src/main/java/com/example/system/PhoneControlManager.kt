@@ -94,23 +94,25 @@ class PhoneControlManager(private val context: Context) {
     fun setMediaVolumePercent(percent: Int): Int {
         val max = audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
         val target = ((percent.coerceIn(0, 100) / 100f) * max).toInt().coerceIn(0, max)
-        audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, target, 0)
+        runCatching { audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, target, 0) }
         return getMediaVolumePercent()
     }
 
     fun adjustVolume(action: String, levelParam: String): Int {
         val max = audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
-        when (action.uppercase(Locale.US)) {
-            "UP" -> audioManager.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_RAISE, 0)
-            "DOWN" -> audioManager.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_LOWER, 0)
-            "MUTE" -> audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, 0, 0)
-            "SET" -> {
-                val pct = levelParam.filter { it.isDigit() }.toIntOrNull()
-                if (pct != null) return setMediaVolumePercent(pct)
-            }
-            else -> {
-                val cur = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC)
-                audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, (cur + 1).coerceAtMost(max), 0)
+        runCatching {
+            when (action.uppercase(Locale.US)) {
+                "UP" -> audioManager.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_RAISE, 0)
+                "DOWN" -> audioManager.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_LOWER, 0)
+                "MUTE" -> audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, 0, 0)
+                "SET" -> {
+                    val pct = levelParam.filter { it.isDigit() }.toIntOrNull()
+                    if (pct != null) return setMediaVolumePercent(pct)
+                }
+                else -> {
+                    val cur = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC)
+                    audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, (cur + 1).coerceAtMost(max), 0)
+                }
             }
         }
         return getMediaVolumePercent()
@@ -240,8 +242,10 @@ class PhoneControlManager(private val context: Context) {
             else -> KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE
         }
         val now = SystemClock.uptimeMillis()
-        audioManager.dispatchMediaKeyEvent(KeyEvent(now, now, KeyEvent.ACTION_DOWN, keyCode, 0))
-        audioManager.dispatchMediaKeyEvent(KeyEvent(now, now, KeyEvent.ACTION_UP, keyCode, 0))
+        runCatching {
+            audioManager.dispatchMediaKeyEvent(KeyEvent(now, now, KeyEvent.ACTION_DOWN, keyCode, 0))
+            audioManager.dispatchMediaKeyEvent(KeyEvent(now, now, KeyEvent.ACTION_UP, keyCode, 0))
+        }
         return when (keyCode) {
             KeyEvent.KEYCODE_MEDIA_NEXT -> "Skipped to next track"
             KeyEvent.KEYCODE_MEDIA_PREVIOUS -> "Returned to previous track"

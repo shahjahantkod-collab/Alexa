@@ -68,6 +68,7 @@ import android.content.Intent
 import android.net.Uri
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.Code
+import androidx.compose.material.icons.filled.PrivacyTip
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -324,6 +325,24 @@ fun SettingsSheet(
                     } else {
                         "Enable Notification Reader Permission"
                     }
+                )
+            }
+
+            // Privacy & Play Data Safety Disclosure
+            SectionLabel(Icons.Default.PrivacyTip, "Privacy & Permissions")
+            Surface(
+                shape = holo.cardShape,
+                color = holo.chipSurface,
+                border = BorderStroke(1.dp, holo.borderGlow),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("privacy_disclosure_card")
+            ) {
+                Text(
+                    text = "ALEXA requests Microphone only for voice commands, Coarse Location only for local weather, and optional Notification Access only when you ask to read alerts aloud. Chat history, tasks, reminders, notes, and smart-home configs are stored privately under your Google account via Firebase Firestore.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = holo.textMuted,
+                    modifier = Modifier.padding(14.dp)
                 )
             }
 
