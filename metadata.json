@@ -1,0 +1,6 @@
+{
+  "name": "ALEXA",
+  "description": "Futuristic JARVIS-inspired multilingual AI voice assistant with hands-free voice control, phone & smart home automation, tasks, reminders, and holographic dashboard.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

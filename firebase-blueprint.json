@@ -1,0 +1,131 @@
+{
+  "entities": {
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "A single conversational turn between the user and Alexa.",
+      "type": "object",
+      "properties": {
+        "role": { "type": "string", "enum": ["USER", "ALEXA"] },
+        "text": { "type": "string" },
+        "intentTag": { "type": "string" },
+        "language": { "type": "string", "enum": ["EN", "BN", "HI"] },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Must be written with FieldValue.serverTimestamp()" }
+      },
+      "required": ["role", "text", "intentTag", "language", "createdAt"]
+    },
+    "AlexaTask": {
+      "title": "AlexaTask",
+      "description": "A user task managed via voice or dashboard.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "completed": { "type": "boolean" },
+        "priority": { "type": "string", "enum": ["LOW", "MEDIUM", "HIGH"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "completed", "priority", "createdAt", "updatedAt"]
+    },
+    "AlexaReminder": {
+      "title": "AlexaReminder",
+      "description": "A daily reminder scheduled by the user or Alexa.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "timeLabel": { "type": "string" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "timeLabel", "active", "createdAt", "updatedAt"]
+    },
+    "AlexaNote": {
+      "title": "AlexaNote",
+      "description": "A voice-controlled note created or edited by the user.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "content": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "content", "createdAt", "updatedAt"]
+    },
+    "SmartDevice": {
+      "title": "SmartDevice",
+      "description": "A Wi-Fi or Matter smart home device controlled by Alexa.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "deviceType": { "type": "string", "enum": ["LIGHT", "PLUG", "FAN", "AC", "TV"] },
+        "protocol": { "type": "string", "enum": ["WIFI", "MATTER"] },
+        "room": { "type": "string" },
+        "powerOn": { "type": "boolean" },
+        "level": { "type": "integer" },
+        "temperature": { "type": "integer" },
+        "mode": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "deviceType", "protocol", "room", "powerOn", "level", "temperature", "mode", "createdAt", "updatedAt"]
+    },
+    "AutomationRoutine": {
+      "title": "AutomationRoutine",
+      "description": "A custom voice-triggered smart home automation routine.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "triggerPhrase": { "type": "string" },
+        "actionSummary": { "type": "string" },
+        "targetDeviceType": { "type": "string", "enum": ["ALL", "LIGHT", "PLUG", "FAN", "AC", "TV"] },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "triggerPhrase", "actionSummary", "targetDeviceType", "active", "createdAt", "updatedAt"]
+    },
+    "CustomVoiceResponse": {
+      "title": "CustomVoiceResponse",
+      "description": "A user-defined custom phrase trigger and Alexa spoken reply.",
+      "type": "object",
+      "properties": {
+        "triggerPhrase": { "type": "string" },
+        "responseText": { "type": "string" },
+        "language": { "type": "string", "enum": ["EN", "BN", "HI"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["triggerPhrase", "responseText", "language", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "User chat conversation history with Alexa"
+    },
+    "/users/{userId}/tasks/{taskId}": {
+      "schema": { "$ref": "#/entities/AlexaTask" },
+      "description": "User task management items"
+    },
+    "/users/{userId}/reminders/{reminderId}": {
+      "schema": { "$ref": "#/entities/AlexaReminder" },
+      "description": "User daily reminders"
+    },
+    "/users/{userId}/notes/{noteId}": {
+      "schema": { "$ref": "#/entities/AlexaNote" },
+      "description": "Voice-controlled user notes"
+    },
+    "/users/{userId}/devices/{deviceId}": {
+      "schema": { "$ref": "#/entities/SmartDevice" },
+      "description": "User Wi-Fi and Matter smart home devices"
+    },
+    "/users/{userId}/routines/{routineId}": {
+      "schema": { "$ref": "#/entities/AutomationRoutine" },
+      "description": "User smart home automation routines"
+    },
+    "/users/{userId}/customResponses/{responseId}": {
+      "schema": { "$ref": "#/entities/CustomVoiceResponse" },
+      "description": "User custom voice command responses"
+    }
+  }
+}

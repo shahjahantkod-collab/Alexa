@@ -1,0 +1,193 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidMessage(data) {
+      return data.role in ['USER', 'ALEXA'] &&
+             data.text is string && data.text.size() >= 1 && data.text.size() <= 8000 &&
+             data.intentTag is string && data.intentTag.size() >= 1 && data.intentTag.size() <= 64 &&
+             data.language in ['EN', 'BN', 'HI'] &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidTask(data) {
+      return data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+             data.completed is bool &&
+             data.priority in ['LOW', 'MEDIUM', 'HIGH'] &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidReminder(data) {
+      return data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+             data.timeLabel is string && data.timeLabel.size() >= 1 && data.timeLabel.size() <= 64 &&
+             data.active is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidNote(data) {
+      return data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+             data.content is string && data.content.size() <= 5000 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidSmartDevice(data) {
+      return data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+             data.deviceType in ['LIGHT', 'PLUG', 'FAN', 'AC', 'TV'] &&
+             data.protocol in ['WIFI', 'MATTER'] &&
+             data.room is string && data.room.size() >= 1 && data.room.size() <= 64 &&
+             data.powerOn is bool &&
+             data.level is int && data.level >= 0 && data.level <= 100 &&
+             data.temperature is int && data.temperature >= 16 && data.temperature <= 32 &&
+             data.mode is string && data.mode.size() >= 1 && data.mode.size() <= 40 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidRoutine(data) {
+      return data.name is string && data.name.size() >= 1 && data.name.size() <= 100 &&
+             data.triggerPhrase is string && data.triggerPhrase.size() >= 1 && data.triggerPhrase.size() <= 140 &&
+             data.actionSummary is string && data.actionSummary.size() >= 1 && data.actionSummary.size() <= 240 &&
+             data.targetDeviceType in ['ALL', 'LIGHT', 'PLUG', 'FAN', 'AC', 'TV'] &&
+             data.active is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidCustomResponse(data) {
+      return data.triggerPhrase is string && data.triggerPhrase.size() >= 1 && data.triggerPhrase.size() <= 160 &&
+             data.responseText is string && data.responseText.size() >= 1 && data.responseText.size() <= 1000 &&
+             data.language in ['EN', 'BN', 'HI'] &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId} {
+      match /messages/{messageId} {
+        allow list: if isOwner(userId);
+        allow get, delete: if isOwner(userId) && isValidId(messageId);
+        allow create: if isOwner(userId) &&
+                         isValidId(messageId) &&
+                         incoming().keys().hasAll(['role', 'text', 'intentTag', 'language', 'createdAt']) &&
+                         incoming().keys().hasOnly(['role', 'text', 'intentTag', 'language', 'createdAt']) &&
+                         isValidMessage(incoming());
+        allow update: if false;
+      }
+
+      match /tasks/{taskId} {
+        allow list: if isOwner(userId);
+        allow get, delete: if isOwner(userId) && isValidId(taskId);
+        allow create: if isOwner(userId) &&
+                         isValidId(taskId) &&
+                         incoming().keys().hasAll(['title', 'completed', 'priority', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['title', 'completed', 'priority', 'createdAt', 'updatedAt']) &&
+                         isValidTask(incoming());
+        allow update: if isOwner(userId) &&
+                         isValidId(taskId) &&
+                         isValidTask(incoming()) &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'completed', 'priority', 'updatedAt']);
+      }
+
+      match /reminders/{reminderId} {
+        allow list: if isOwner(userId);
+        allow get, delete: if isOwner(userId) && isValidId(reminderId);
+        allow create: if isOwner(userId) &&
+                         isValidId(reminderId) &&
+                         incoming().keys().hasAll(['title', 'timeLabel', 'active', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['title', 'timeLabel', 'active', 'createdAt', 'updatedAt']) &&
+                         isValidReminder(incoming());
+        allow update: if isOwner(userId) &&
+                         isValidId(reminderId) &&
+                         isValidReminder(incoming()) &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'timeLabel', 'active', 'updatedAt']);
+      }
+
+      match /notes/{noteId} {
+        allow list: if isOwner(userId);
+        allow get, delete: if isOwner(userId) && isValidId(noteId);
+        allow create: if isOwner(userId) &&
+                         isValidId(noteId) &&
+                         incoming().keys().hasAll(['title', 'content', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['title', 'content', 'createdAt', 'updatedAt']) &&
+                         isValidNote(incoming());
+        allow update: if isOwner(userId) &&
+                         isValidId(noteId) &&
+                         isValidNote(incoming()) &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'content', 'updatedAt']);
+      }
+
+      match /devices/{deviceId} {
+        allow list: if isOwner(userId);
+        allow get, delete: if isOwner(userId) && isValidId(deviceId);
+        allow create: if isOwner(userId) &&
+                         isValidId(deviceId) &&
+                         incoming().keys().hasAll(['name', 'deviceType', 'protocol', 'room', 'powerOn', 'level', 'temperature', 'mode', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['name', 'deviceType', 'protocol', 'room', 'powerOn', 'level', 'temperature', 'mode', 'createdAt', 'updatedAt']) &&
+                         isValidSmartDevice(incoming());
+        allow update: if isOwner(userId) &&
+                         isValidId(deviceId) &&
+                         isValidSmartDevice(incoming()) &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['name', 'room', 'powerOn', 'level', 'temperature', 'mode', 'updatedAt']);
+      }
+
+      match /routines/{routineId} {
+        allow list: if isOwner(userId);
+        allow get, delete: if isOwner(userId) && isValidId(routineId);
+        allow create: if isOwner(userId) &&
+                         isValidId(routineId) &&
+                         incoming().keys().hasAll(['name', 'triggerPhrase', 'actionSummary', 'targetDeviceType', 'active', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['name', 'triggerPhrase', 'actionSummary', 'targetDeviceType', 'active', 'createdAt', 'updatedAt']) &&
+                         isValidRoutine(incoming());
+        allow update: if isOwner(userId) &&
+                         isValidId(routineId) &&
+                         isValidRoutine(incoming()) &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['name', 'triggerPhrase', 'actionSummary', 'targetDeviceType', 'active', 'updatedAt']);
+      }
+
+      match /customResponses/{responseId} {
+        allow list: if isOwner(userId);
+        allow get, delete: if isOwner(userId) && isValidId(responseId);
+        allow create: if isOwner(userId) &&
+                         isValidId(responseId) &&
+                         incoming().keys().hasAll(['triggerPhrase', 'responseText', 'language', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['triggerPhrase', 'responseText', 'language', 'createdAt', 'updatedAt']) &&
+                         isValidCustomResponse(incoming());
+        allow update: if isOwner(userId) &&
+                         isValidId(responseId) &&
+                         isValidCustomResponse(incoming()) &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['triggerPhrase', 'responseText', 'language', 'updatedAt']);
+      }
+    }
+  }
+}
